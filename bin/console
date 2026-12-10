@@ -1,0 +1,26 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'bundler/setup'
+require 'pharmetika/client'
+
+# Optionally configure from the environment so Pharmetika.client is ready to use.
+if ENV['PHARMETIKA_CLIENT_ID'] && ENV['PHARMETIKA_CLIENT_SECRET']
+  Pharmetika.configure do |c|
+    c.client_id        = ENV.fetch('PHARMETIKA_CLIENT_ID')
+    c.client_secret    = ENV.fetch('PHARMETIKA_CLIENT_SECRET')
+    c.brand_identifier = ENV.fetch('PHARMETIKA_BRAND_IDENTIFIER', nil)
+    c.environment      = ENV.fetch('PHARMETIKA_ENV', 'sandbox').to_sym
+  end
+  puts 'Pharmetika configured from ENV. Try: Pharmetika.client.brands.list'
+else
+  puts 'Pharmetika not configured. Call Pharmetika.configure { |c| ... } to build a client.'
+end
+
+begin
+  require 'pry'
+  Pry.start
+rescue LoadError
+  require 'irb'
+  IRB.start(__FILE__)
+end

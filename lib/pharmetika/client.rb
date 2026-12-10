@@ -9,6 +9,9 @@ require 'pharmetika/resources/base'
 require 'pharmetika/resources/medication_orders'
 require 'pharmetika/resources/pharmacies'
 require 'pharmetika/resources/brands'
+require 'pharmetika/webhook/event_types'
+require 'pharmetika/webhook/event'
+require 'pharmetika/webhook/verifier'
 
 module Pharmetika
   # Mutable settings collected by Pharmetika.configure before a client is built.

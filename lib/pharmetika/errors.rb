@@ -9,6 +9,9 @@ module Pharmetika
 
   class NetworkError < Error; end
 
+  # Raised when an inbound webhook delivery fails authentication or is unparseable.
+  class WebhookError < Error; end
+
   # Raised for any non-success HTTP response from the Pharmetika API.
   class APIError < Error
     attr_reader :status, :body

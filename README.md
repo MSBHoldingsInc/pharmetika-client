@@ -206,6 +206,43 @@ Pharmetika.client.medication_orders.cancel_fill("rx_number", "6112616")
 
 A `"success" => true` response does not always mean everything was cancelled (e.g. a dispense already in progress returns a warning-style success). Always inspect `data.cancel_result` and each `data.fills[].cancel_result`. A `400` can mean "valid request, but this cancellation could not be completed", and a `404` is a normal business response when no matching order is found for the identifier.
 
+## Webhooks
+
+Register your webhook endpoints in the [Partner Portal](https://partner-portal.pharmetika.com/webhooks) (or via the API). Pharmetika does not sign deliveries with an HMAC; instead you supply a `headers` object at registration (e.g. `{"X-Pharmetika-Token": "<uuid>"}`) and Pharmetika echoes those headers on every delivery. Verification is a constant-time comparison of the received header against the value you registered.
+
+This gem provides the framework-agnostic pieces so each Rails app (bufo, onyx-be) only writes its own controller and business logic:
+
+- `Pharmetika::Webhook::Verifier.construct_event` - authenticates the delivery and returns a typed event
+- `Pharmetika::Webhook::Event` - wraps the payload (`#type`, `#rx_number`, `#workflow_status`, `#external_reference_id`, predicates)
+- `Pharmetika::Webhook::EventTypes` - frozen event-name constants + `ALL`
+
+```ruby
+class PharmetikaWebhooksController < ApplicationController
+  skip_before_action :verify_authenticity_token
+
+  def create
+    event = Pharmetika::Webhook::Verifier.construct_event(
+      payload:        request.raw_post,
+      received_token: request.headers['X-Pharmetika-Token'],
+      expected_token: Rails.application.credentials.dig(:pharmetika, :webhook_token)
+    )
+
+    case event.type
+    when Pharmetika::Webhook::EventTypes::PRESCRIPTION_TRANSACTION_WORKFLOW_STATUS_UPDATE
+      PrescriptionWorkflowJob.perform_later(event.rx_number, event.workflow_status)
+    when Pharmetika::Webhook::EventTypes::SHIPMENT_DELIVERED
+      ShipmentDeliveredJob.perform_later(event.external_reference_id)
+    end
+
+    head :ok
+  rescue Pharmetika::WebhookError
+    head :unauthorized
+  end
+end
+```
+
+The event name arrives in the payload at `event_data.event`; `Event#type` reads it for you. Omit `expected_token` only if you authenticate the delivery at another layer (gateway / Rack middleware). Store the registered header value in that app's own credentials (bufo and onyx-be each hold their own).
+
 ## Errors
 
 All non-success responses raise typed errors under `Pharmetika::Error`:
@@ -222,7 +259,7 @@ All non-success responses raise typed errors under `Pharmetika::Error`:
 | 502 | `Pharmetika::BadGatewayError` (not auto-retried; e.g. a fill on a cancelled Rx) |
 | 5xx | `Pharmetika::ServerError` |
 
-`APIError` subclasses carry `#status` and `#body`. Network failures raise `Pharmetika::NetworkError`.
+`APIError` subclasses carry `#status` and `#body`. Network failures raise `Pharmetika::NetworkError`. Inbound webhook authentication/parse failures raise `Pharmetika::WebhookError`.
 
 ## Development
 

@@ -1,0 +1,5 @@
+Copyright (c) 2026 MSB Holdings Inc. (Rugiet)
+
+All rights reserved. This is proprietary, internal software. It is UNLICENSED
+for external use: no permission is granted to use, copy, modify, or distribute
+this software outside MSB Holdings Inc. without prior written consent.

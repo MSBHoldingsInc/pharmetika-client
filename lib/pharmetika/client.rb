@@ -18,6 +18,9 @@ module Pharmetika
     keyword_init: true
   )
 
+  # Guards memoization of the module-level client against concurrent access.
+  @client_mutex = Mutex.new
+
   class << self
     # Pharmetika.configure { |c| c.client_id = ...; c.brand_identifier = ... }
     def configure
@@ -30,7 +33,7 @@ module Pharmetika
     def client
       raise ConfigurationError, 'Pharmetika is not configured. Call Pharmetika.configure first.' if @settings.nil?
 
-      @client ||= Client.new(**settings_kwargs)
+      @client_mutex.synchronize { @client ||= Client.new(**settings_kwargs) }
     end
 
     def configuration

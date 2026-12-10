@@ -55,4 +55,9 @@ RSpec.describe Pharmetika::Auth::TokenManager do
     stub_request(:post, auth_url).to_timeout
     expect { manager.access_token }.to raise_error(Pharmetika::NetworkError)
   end
+
+  it 'wraps any Faraday transport error as NetworkError' do
+    stub_request(:post, auth_url).to_raise(Faraday::SSLError.new('ssl boom'))
+    expect { manager.access_token }.to raise_error(Pharmetika::NetworkError)
+  end
 end

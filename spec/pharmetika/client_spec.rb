@@ -44,5 +44,14 @@ RSpec.describe Pharmetika::Client, :api do
       Pharmetika.configure { |c| c.client_secret = 'csecret' }
       expect { Pharmetika.client }.to raise_error(Pharmetika::ConfigurationError)
     end
+
+    it 'returns a single memoized client under concurrent access' do
+      Pharmetika.configure do |c|
+        c.client_id     = 'cid'
+        c.client_secret = 'csecret'
+      end
+      instances = Array.new(25) { Thread.new { Pharmetika.client } }.map(&:value)
+      expect(instances.map(&:object_id).uniq.size).to eq(1)
+    end
   end
 end

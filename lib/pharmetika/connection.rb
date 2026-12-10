@@ -26,8 +26,9 @@ module Pharmetika
     attr_reader :configuration
 
     def initialize(configuration, token_manager)
-      @configuration = configuration
-      @token_manager = token_manager
+      @configuration  = configuration
+      @token_manager  = token_manager
+      @faraday_mutex  = Mutex.new
     end
 
     def get(path, params = {})
@@ -58,7 +59,7 @@ module Pharmetika
         req.body = JSON.generate(body) if body && !body.empty?
       end
       handle_response(response, method: :post, path: path)
-    rescue Faraday::TimeoutError, Faraday::ConnectionFailed => e
+    rescue Faraday::Error => e
       raise NetworkError, "Network error talking to Pharmetika: #{e.message}"
     end
 
@@ -75,7 +76,7 @@ module Pharmetika
       end
 
       handle_response(response, method: method, path: path)
-    rescue Faraday::TimeoutError, Faraday::ConnectionFailed => e
+    rescue Faraday::Error => e
       raise NetworkError, "Network error talking to Pharmetika: #{e.message}"
     end
 
@@ -95,7 +96,8 @@ module Pharmetika
     def handle_response(response, method:, path:)
       parsed = parse_body(response.body)
       status = response.status
-      return parsed if status.between?(200, 299)
+      # Coerce an empty 2xx body to {} so callers never get a surprise nil.
+      return parsed.nil? ? {} : parsed if status.between?(200, 299)
 
       raise error_for(status, parsed, method, path)
     end
@@ -124,7 +126,11 @@ module Pharmetika
     end
 
     def faraday
-      @faraday ||= Faraday.new do |conn|
+      @faraday_mutex.synchronize { @faraday ||= build_faraday }
+    end
+
+    def build_faraday
+      Faraday.new do |conn|
         conn.options.timeout      = configuration.timeout
         conn.options.open_timeout = configuration.open_timeout
         attach_logger(conn) if configuration.logger

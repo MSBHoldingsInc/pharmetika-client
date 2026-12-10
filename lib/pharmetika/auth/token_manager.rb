@@ -57,7 +57,7 @@ module Pharmetika
         end
 
         store_token!(parse_body(response.body))
-      rescue Faraday::TimeoutError, Faraday::ConnectionFailed => e
+      rescue Faraday::Error => e
         raise NetworkError, "Network error reaching Pharmetika auth endpoint: #{e.message}"
       end
 

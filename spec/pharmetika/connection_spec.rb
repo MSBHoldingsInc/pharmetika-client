@@ -85,4 +85,14 @@ RSpec.describe Pharmetika::Connection do
     stub_request(:get, "#{base}/slow").to_timeout
     expect { connection.get('/slow') }.to raise_error(Pharmetika::NetworkError)
   end
+
+  it 'wraps any Faraday transport error as NetworkError' do
+    stub_request(:get, "#{base}/tls").to_raise(Faraday::SSLError.new('ssl boom'))
+    expect { connection.get('/tls') }.to raise_error(Pharmetika::NetworkError)
+  end
+
+  it 'returns {} for a 2xx with an empty body' do
+    stub_api(:post, '/noop', status: 200, response_body: '')
+    expect(connection.post('/noop')).to eq({})
+  end
 end

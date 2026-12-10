@@ -2,6 +2,7 @@
 
 require 'faraday'
 require 'json'
+require 'pharmetika/errors'
 
 module Pharmetika
   # HTTP transport for partner-platform resources. Prefixes every path with the

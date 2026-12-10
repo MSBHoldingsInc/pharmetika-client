@@ -45,7 +45,13 @@ module Pharmetika
     private
 
     def settings_kwargs
-      @settings.to_h.compact
+      # Drop unset optionals so Client defaults apply, but always pass the
+      # required credentials (even when nil) so Configuration#validate! raises
+      # a clear ConfigurationError rather than an ArgumentError.
+      @settings.to_h.compact.merge(
+        client_id: @settings.client_id,
+        client_secret: @settings.client_secret
+      )
     end
   end
 

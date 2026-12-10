@@ -2,6 +2,7 @@
 
 require 'faraday'
 require 'json'
+require 'pharmetika/errors'
 
 module Pharmetika
   module Auth

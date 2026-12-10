@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'pharmetika/errors'
+
 module Pharmetika
   # Holds credentials and connection settings for a Pharmetika::Client.
   #

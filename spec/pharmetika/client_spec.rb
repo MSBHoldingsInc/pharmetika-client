@@ -39,5 +39,10 @@ RSpec.describe Pharmetika::Client, :api do
       Pharmetika.reset!
       expect { Pharmetika.client }.to raise_error(Pharmetika::ConfigurationError)
     end
+
+    it 'raises ConfigurationError (not ArgumentError) when configured without client_id' do
+      Pharmetika.configure { |c| c.client_secret = 'csecret' }
+      expect { Pharmetika.client }.to raise_error(Pharmetika::ConfigurationError)
+    end
   end
 end

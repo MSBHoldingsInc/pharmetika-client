@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'pharmetika/resources/base'
+
 module Pharmetika
   module Resources
     class Brands < Base

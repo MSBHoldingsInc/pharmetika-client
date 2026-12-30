@@ -11,10 +11,11 @@ RSpec.describe Pharmetika::Webhook::Event do
         'event' => 'prescription_transaction.workflow.status_update',
         'rx_number' => 6_112_628,
         'prescription_entry_identifier' => '019ce8f6-b598-f293-1b94-808618b4cda4',
-        'workflow_status' => 'dispense_verified',
+        'medication_order_status' => { 'description' => 'Dispense Verified', 'workflow_status' => 'dispense_verified' },
+        'medication_order_workflow_status' => 'dispense_verified',
         'clinic_identifier' => '37fd7236-fb13-48d5-93dc-df2a0f8fc1e2',
         'brand_identifier' => 'a7f147be-2073-4307-a8c4-5689ef20ddf9',
-        'external_reference_id' => 'REORDER-20260401-77'
+        'order_reference_id' => 'REORDER-20260401-77'
       }
     }
   end
@@ -40,8 +41,24 @@ RSpec.describe Pharmetika::Webhook::Event do
     expect(event.external_reference_id).to eq('REORDER-20260401-77')
   end
 
+  it 'reads the workflow status from medication_order_status when the flat field is absent' do
+    raw['event_data'].delete('medication_order_workflow_status')
+    expect(event.workflow_status).to eq('dispense_verified')
+  end
+
+  it 'falls back to the bare field names' do
+    flat = described_class.new(
+      'event_data' => {
+        'workflow_status' => 'filled',
+        'external_reference_id' => 'rugiet-order-1'
+      }
+    )
+    expect(flat.workflow_status).to eq('filled')
+    expect(flat.external_reference_id).to eq('rugiet-order-1')
+  end
+
   it 'indexes into event_data with []' do
-    expect(event['workflow_status']).to eq('dispense_verified')
+    expect(event['medication_order_workflow_status']).to eq('dispense_verified')
     expect(event[:rx_number]).to eq(6_112_628)
   end
 

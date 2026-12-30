@@ -47,7 +47,9 @@ module Pharmetika
       end
 
       def workflow_status
-        event_data['workflow_status']
+        event_data['medication_order_workflow_status'] ||
+          event_data.dig('medication_order_status', 'workflow_status') ||
+          event_data['workflow_status']
       end
 
       def clinic_identifier
@@ -64,7 +66,7 @@ module Pharmetika
 
       # Your fill reference, echoed back from request_fill's external_reference_identifier.
       def external_reference_id
-        event_data['external_reference_id']
+        event_data['order_reference_id'] || event_data['external_reference_id']
       end
 
       # Index into event_data (where the business fields live).

@@ -8,8 +8,10 @@ module Pharmetika
     class MedicationOrders < Base
       BASE_PATH = '/medication_order'
 
-      def validate(payload)
-        connection.post("#{BASE_PATH}/validate", payload)
+      # Send the same is_pre_existing_prescription here as on submit.
+      def validate(payload, is_pre_existing_prescription: false)
+        connection.post("#{BASE_PATH}/validate", payload,
+                        params: pre_existing_params(is_pre_existing_prescription))
       end
 
       # Structure-only check. Intentionally unauthenticated (no token).
@@ -17,8 +19,11 @@ module Pharmetika
         connection.post_unauthenticated("#{BASE_PATH}/validate_demo", payload)
       end
 
-      def submit(payload)
-        connection.post("#{BASE_PATH}/submit", with_brand(payload))
+      # is_pre_existing_prescription lifts the API's 30-day limit on order_details.date_written. Only for a
+      # prescription written before it was moved to Pharmetika, never for a new order.
+      def submit(payload, is_pre_existing_prescription: false)
+        connection.post("#{BASE_PATH}/submit", with_brand(payload),
+                        params: pre_existing_params(is_pre_existing_prescription))
       end
 
       # order id lives in the URL only; order_items in the body is optional.
@@ -40,6 +45,11 @@ module Pharmetika
       end
 
       private
+
+      # Left out when false (the API's default), so a new order's request carries no flag.
+      def pre_existing_params(is_pre_existing_prescription)
+        is_pre_existing_prescription ? { is_pre_existing_prescription: true } : {}
+      end
 
       # Apply the configured brand_identifier unless the caller already set one.
       def with_brand(payload)

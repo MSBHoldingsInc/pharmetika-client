@@ -38,6 +38,24 @@ RSpec.describe Pharmetika::Connection do
     ).to have_been_made
   end
 
+  it 'POSTs query params alongside the JSON body' do
+    stub_api(:post, '/orders?flag=true')
+    connection.post('/orders', { foo: 'bar' }, params: { flag: true })
+    expect(
+      a_request(:post, "#{base}/orders?flag=true").with(body: { foo: 'bar' }.to_json)
+    ).to have_been_made
+  end
+
+  it 'keeps the query params and body when it retries a POST after a 401' do
+    stub_request(:post, "#{base}/orders?flag=true").to_return(
+      { status: 401, body: '{}' }, { status: 200, body: { ok: true }.to_json }
+    )
+    expect(connection.post('/orders', { foo: 'bar' }, params: { flag: true })).to eq('ok' => true)
+    expect(
+      a_request(:post, "#{base}/orders?flag=true").with(body: { foo: 'bar' }.to_json)
+    ).to have_been_made.twice
+  end
+
   it 'maps error statuses to typed errors' do
     {
       400 => Pharmetika::BadRequestError,

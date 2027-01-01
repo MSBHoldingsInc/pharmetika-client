@@ -35,8 +35,8 @@ module Pharmetika
       request(:get, path, params: params)
     end
 
-    def post(path, body = {})
-      request(:post, path, body: body)
+    def post(path, body = {}, params: {})
+      request(:post, path, params: params, body: body)
     end
 
     def put(path, body = {})
